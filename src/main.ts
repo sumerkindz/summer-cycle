@@ -14,6 +14,7 @@ import { Input } from "./core/input";
 import { RideAudio } from "./audio";
 import { Loader, fatal, type Stage } from "./loader";
 import { Pause } from "./pause";
+import { TouchControls } from "./touch";
 import { precompile, warmDraws } from "./render/precompile";
 import { leafAtlas } from "./render/leafAtlas";
 import { signAtlas } from "./render/signAtlas";
@@ -24,6 +25,7 @@ import { specializeUber } from "./render/materials";
 
 const params = new URLSearchParams(location.search);
 const AUTOPLAY = params.has("autoplay") && params.get("autoplay") !== "0";
+const TOUCH_DEVICE = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
 const KUWA = params.get("kuwahara") !== "0";
 /** Go straight into the ride once built (no "click to ride" wait) — for automated captures. */
 const SKIP_INTRO = params.has("skipintro") && params.get("skipintro") !== "0";
@@ -217,9 +219,10 @@ chase.clear = explore;
 // Mouse look: the "to ride" click captures the pointer; a canvas click re-captures it after Esc.
 // Autoplay keeps its scripted camera and never captures.
 chase.mouseLook = !AUTOPLAY;
-explore.lockRiding = !AUTOPLAY;
+explore.lockRiding = !AUTOPLAY && !TOUCH_DEVICE;
 const canvasEl = renderer.domElement;
 const lockPointer = () => {
+  if (TOUCH_DEVICE) return;
   try {
     const p = canvasEl.requestPointerLock() as unknown as Promise<void> | undefined;
     p?.catch?.(() => {});
@@ -250,7 +253,7 @@ Object.assign(lookHint.style, {
 document.body.appendChild(lookHint);
 let lookHintTimer = 0;
 const showLookHint = () => {
-  if (AUTOPLAY || explore.onFoot || pause.paused) return;
+  if (TOUCH_DEVICE || AUTOPLAY || explore.onFoot || pause.paused) return;
   lookHint.style.opacity = "1";
   clearTimeout(lookHintTimer);
   lookHintTimer = window.setTimeout(() => (lookHint.style.opacity = "0"), 2000);
@@ -273,6 +276,15 @@ const pause = new Pause(canvasEl, {
     if (viaGesture && !AUTOPLAY) lockPointer();
   },
   lookHint: () => showLookHint(),
+});
+const touchControls = new TouchControls({
+  input,
+  explore,
+  chase,
+  audio,
+  pause,
+  timeOfDay: tod,
+  onFirstGesture: () => audio.start(),
 });
 
 addEventListener("resize", () => {
@@ -337,6 +349,7 @@ function frame(now: number) {
   G.uTime.value = t;
   explore.enabled = started && !waiting;
   pause.enabled = started && !waiting;
+  touchControls.update(started && !waiting && !AUTOPLAY && !params.has("nohud"));
 
   if (explore.bikeActive) {
     // Sub-step so a frame hitch can never tunnel the bike through a thin obstacle.
@@ -462,8 +475,8 @@ function frame(now: number) {
         audio.start();
         if (viaPointer && FULLSCREEN) void pause.enterFullscreen();
         if (!AUTOPLAY) {
-          if (viaPointer) lockPointer();
-          else showLookHint();
+          if (viaPointer && !TOUCH_DEVICE) lockPointer();
+          else if (!TOUCH_DEVICE) showLookHint();
         }
         waiting = false;
         last = performance.now();

@@ -69,6 +69,12 @@ In Chromium, fullscreen also locks the Esc key to the game (Keyboard Lock), so a
 be told apart; hold Esc for a couple of seconds to leave fullscreen. Autoplay pauses on Esc too and
 never resumes on its own.
 
+On touch devices and tablets, on-screen controls appear after the ride starts. Use the left virtual
+stick to steer, or to move in every direction while on foot. Hold **Pedal**, **Brake** and **Sprint**
+on the right; drag the open right side of the screen to look around. The top buttons switch between
+walking and riding, change view and cinematic camera, cycle the time of day, ring the bell, mute the
+sound and pause. Keyboard and mouse controls remain available on desktop.
+
 On foot, W A S D walk relative to the camera, the mouse orbits it and the wheel zooms. She can
 wander the verges, the lots around the houses and the paddy banks, but not the water, the houses,
 the poles, the trunks or the fences.
