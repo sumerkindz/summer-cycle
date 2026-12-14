@@ -9,6 +9,8 @@ import type { Input } from "../core/input";
 import type { RideAudio, StepSurface } from "../audio";
 import { clamp, damp } from "../core/rng";
 
+const TOUCH_DEVICE = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
+
 /**
  * F = get off and explore on foot; F next to the bike = get back on.
  *
@@ -218,7 +220,7 @@ export class Explore {
       if ((mx || my) && this.onFoot) this.orbitBy(mx, my);
     });
     addEventListener("pointerup", () => {
-      if (this.dragging && this.dragMoved < 5 && performance.now() - this.dragT < 350 && (this.onFoot || this.lockRiding) && document.pointerLockElement !== canvas) {
+      if (!TOUCH_DEVICE && this.dragging && this.dragMoved < 5 && performance.now() - this.dragT < 350 && (this.onFoot || this.lockRiding) && document.pointerLockElement !== canvas) {
         // A plain click captures the mouse for free look (Esc releases it).
         try {
           const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
@@ -269,6 +271,16 @@ export class Explore {
     this.z += dz;
     this.pivot.z += dz;
     this.rider.walker.position.z += dz;
+  }
+
+  /** Virtual touch controls can hold the same run state as the keyboard Shift key. */
+  setRunHeld(held: boolean): void {
+    this.shiftKey = held;
+  }
+
+  /** Orbit the on-foot camera from a touch surface without requesting pointer lock. */
+  lookByTouch(mx: number, my: number): void {
+    if (this.onFoot) this.orbitBy(mx, my);
   }
 
   pressF(): void {
