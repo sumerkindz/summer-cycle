@@ -149,7 +149,7 @@ export class TouchControls {
 
     const onFoot = this.deps.explore.onFoot;
     if (onFoot !== this.walking) {
-      this.resetStick();
+      this.releaseAll();
       this.walking = onFoot;
       this.root.classList.toggle("is-walking", onFoot);
     }
@@ -323,7 +323,7 @@ export class TouchControls {
     this.joyX = this.joyY = 0;
     this.deps.input.left = false;
     this.deps.input.right = false;
-    if (this.deps.explore.onFoot) this.deps.input.up = this.deps.input.down = false;
+    if (this.walking) this.deps.input.up = this.deps.input.down = false;
     if (this.stickKnob) this.stickKnob.style.transform = "translate(-50%, -50%)";
   }
 
