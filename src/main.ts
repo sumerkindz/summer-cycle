@@ -372,6 +372,7 @@ function frame(now: number) {
   const px = explore.playerX, pz = explore.playerZ;
   prof.cpuBegin("world");
   world.update(pz);
+  world.updateVillagers(t, px, pz);
   prof.cpuEnd();
   prof.cpuBegin("rider");
   // Wheels stand on the road surface (0.02 above the ground plane).
