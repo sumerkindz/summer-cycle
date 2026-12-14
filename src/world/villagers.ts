@@ -68,7 +68,7 @@ export function createVillagers(chunkIndex: number): VillagerActor[] {
   const actors: VillagerActor[] = [];
   for (let i = 0; i < placements.length; i++) {
     const p = placements[i];
-    const owner = Math.floor(-p.z / 64);
+    const owner = Math.floor(-p.z / 80);
     if (owner !== chunkIndex) continue;
     const actor = makeVillager(i + 1);
     actor.root.position.set(roadX(p.z) + p.u, groundH(p.u, p.z), p.z);
