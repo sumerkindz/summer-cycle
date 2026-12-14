@@ -9,6 +9,7 @@ import { poleLamp } from "./lights";
 import { roadMaterial, specializeUber, uber, waterMaterial } from "../render/materials";
 import { LAYER_REFLECT, LAYER_SHADOW, onLayers } from "../render/lightpasses";
 import { mulberry32, pick, range, type Rng } from "../core/rng";
+import { createVillagers, updateVillager, type VillagerActor } from "./villagers";
 
 type Geo = THREE.BufferGeometry;
 
@@ -30,6 +31,7 @@ export interface Chunk {
   colliders: Collider[];
   /** Last LOD distance applied (m). */
   lodD?: number;
+  villagers: VillagerActor[];
 }
 
 /** Chunks farther than this (nearest edge) swap hero trees for the distant LOD. */
@@ -976,8 +978,10 @@ export function buildChunk(k: number): Chunk {
     const vi = Number(key.slice(-1));
     add(instMesh(P.far[kind][vi], treeMat, list), R);
   }
+  const villagers = createVillagers(k);
+  for (const actor of villagers) group.add(actor.root);
   void box;
-  return { k, group, colliders };
+  return { k, group, colliders, villagers };
 }
 
 export class World {
@@ -1014,6 +1018,13 @@ export class World {
         if (u.cull !== undefined) o.visible = d < u.cull;
         else if (u.far) (o as THREE.Mesh).geometry = d > TREE_FAR ? u.far : u.near;
       }
+    }
+  }
+
+  /** Update rare roadside greetings without adding per-frame scene traversal. */
+  updateVillagers(time: number, playerX: number, playerZ: number): void {
+    for (const c of this.chunks) {
+      for (const actor of c.villagers) updateVillager(actor, time, playerX, playerZ, c.group.position.z);
     }
   }
 
