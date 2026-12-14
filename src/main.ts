@@ -5,6 +5,7 @@ import { LAYER_REFLECT, LAYER_SHADOW, PaddyReflection, SunShadow, onLayers } fro
 import { World, protoSteps, type Contact } from "./world/chunks";
 import { Sky } from "./world/sky";
 import { Birds } from "./world/birds";
+import { Residents } from "./world/residents";
 import { L, roadX, roadYaw } from "./world/road";
 import { Rider } from "./rider/rider";
 import { Controller } from "./rider/controller";
@@ -102,6 +103,9 @@ const birds = new Birds();
 scene.add(birds.group);
 const fireflies = new Fireflies();
 scene.add(fireflies.mesh);
+const residents = new Residents();
+onLayers(residents.group, LAYER_SHADOW, LAYER_REFLECT);
+scene.add(residents.group);
 
 const shadow = new SunShadow(2048, 55);
 const reflection = new PaddyReflection(Math.floor(innerWidth * 0.5), Math.floor(innerHeight * 0.5));
@@ -113,7 +117,7 @@ const camParam = params.get("cam");
 if (camParam === "fpp") {
   chase.fpp = 1;
 } else if (camParam) chase.mode = camParam as CamMode;
-if (!params.has("nospec")) for (const o of [rider.root, rider.walker, birds.group, fireflies.mesh]) specializeUber(o);
+if (!params.has("nospec")) for (const o of [rider.root, rider.walker, birds.group, fireflies.mesh, residents.group]) specializeUber(o);
 const post = new Post(renderer, innerWidth, innerHeight, { kuwahara: KUWA, msaa: Number(params.get("msaa") ?? 4) });
 const prof = new Profiler(renderer, params.has("prof"));
 post.prof = prof;
@@ -189,7 +193,7 @@ const tod = new TimeOfDay(post, shadow, params);
   bootLog.push(["compile", Math.round(performance.now() - s)]);
   // The first chunk meets every shader for the first time, so it goes mesh by mesh.
   const [first, ...rest] = world.root.children;
-  const parts = [...first.children, ...rest, sky.group, sky.motes, rider.root, birds.group];
+  const parts = [...first.children, ...rest, sky.group, sky.motes, rider.root, birds.group, residents.group];
   let tp = performance.now();
   await warmDraws(renderer, scene, chase.cam, post, shadow, parts, (i) => {
     const n = performance.now();
@@ -406,6 +410,9 @@ function frame(now: number) {
   birds.activity = tod.birds;
   birds.update(dt, t, chase.cam, _actor.set(px, 0, pz));
   prof.cpuEnd();
+  prof.cpuBegin("residents");
+  residents.update(dt, t, _actor.set(px, 0, pz));
+  prof.cpuEnd();
   prof.cpuBegin("fireflies");
   fireflies.update(pz, tod.night);
   rider.bike.setLamp(tod.night);
@@ -502,6 +509,7 @@ window.__ride = {
   bike: rider.bike,
   post,
   birds,
+  residents,
   prof,
   world,
   get aaLog() {
