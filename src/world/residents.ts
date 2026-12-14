@@ -74,7 +74,8 @@ class Resident {
 
     this.root.add(leftArm, rightArm, leftLeg, rightLeg);
     this.root.scale.setScalar(spot.style.height);
-    this.update(0, 0, new THREE.Vector3(1e5, 0, 1e5));
+    // Keep the actors visible for shader precompilation; the first simulation frame places them precisely.
+    this.root.position.set(roadX(spot.z) + spot.u, groundH(spot.u, spot.z), spot.z);
   }
 
   private makeMesh(geometry: THREE.BufferGeometry): THREE.Mesh {
